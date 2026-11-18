@@ -1,0 +1,48 @@
+    def get_eligible_contacts(self, limit: int = 15) -> list[sqlite3.Row]:
+        """Select contacts ready for LinkedIn outreach, ranked by priority."""
+        sql = """
+            SELECT
+                c.id AS contact_id,
+                c.first_name,
+                c.last_name,
+                c.full_name,
+                c.title,
+                c.seniority,
+                c.is_decision_maker,
+                c.linkedin_url,
+                c.personalisation_line,
+                c.pain_point,
+                c.reference_client,
+                co.id AS company_id,
+                co.name AS company_name,
+                co.sector,
+                co.industry,
+                co.tech_stack,
+                co.icp_score,
+                co.signal_count,
+                co.description AS company_description
+            FROM contacts c
+            JOIN companies co ON co.id = c.company_id
+            LEFT JOIN linkedin_outreach lo ON lo.contact_id = c.id
+            WHERE c.linkedin_url IS NOT NULL
+              AND c.linkedin_url != ''
+              AND co.sector IS NOT NULL
+              AND lo.id IS NULL
+            ORDER BY
+                COALESCE(co.signal_count, 0) DESC,
+                COALESCE(co.icp_score, 0) DESC,
+                COALESCE(c.is_decision_maker, 0) DESC,
+                CASE c.seniority
+                    WHEN 'c_suite' THEN 5
+                    WHEN 'vp' THEN 4
+                    WHEN 'director' THEN 3
+                    WHEN 'manager' THEN 2
+                    ELSE 1
+                END DESC,
+                c.id ASC
+            LIMIT ?
+        """
+        with self._conn() as conn:
+            rows = conn.execute(sql, (limit,)).fetchall()
+        logger.info("get_eligible_contacts: %d rows", len(rows))
+        return rows

@@ -1,0 +1,11 @@
+LinkedIn Pipeline 
+      Status      
++----------------+
+| Status | Count |
+|--------+-------|
+| queued |     2 |
++----------------+
+
+Requests sent today: 0 / 15 (remaining: 15)
+
+Replies awaiting action: 0

@@ -23,12 +23,13 @@ A working prototype of an AI sales platform for Pioneers IT. It finds UAE target
 | `docs/schema.sql` | Current database schema, no data |
 | `docs/LINKEDIN_BUILD_SPEC.md` | Build spec for the LinkedIn module |
 | root `*.py` | CLI entry point (`main.py`), Turso migration and user creation, plus one off loading, checking and export scripts written during operation |
+| root `*.xlsx`, `*.csv` | Working lists and exports used during operation |
 
-## What is deliberately not included
+## What is included and what is not
 
-* **Secrets.** `.env` is not included. `.env.example` lists every variable with placeholder values.
-* **Prospect data.** The SQLite database, Excel and CSV exports, and scripts with hardcoded contact details are excluded. The schema is in `docs/schema.sql`. Sample data can be shared separately with management approval.
-* **Git history.** This is a fresh repository. The original history is kept privately.
+* **Included:** the full working folder, including the SQLite database (`data/leadgen.db`), Excel and CSV exports, logs, and every operational script.
+* **Not included: secrets.** `.env` is not included and `.env.example` holds placeholders only. Use your own Anthropic, Apollo and Turso credentials.
+* **Not included: original git history.** This is a fresh repository. The `.gitignore` keeps the database, Excel, CSV and `.env` files out of git, so they sit in the folder but are not committed. Keep it that way when you push to a shared repo.
 
 ## Architecture
 

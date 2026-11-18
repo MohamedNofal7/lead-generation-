@@ -1,0 +1,3 @@
+'manufacturing': 173
+'agri_aqua': 65
+'food': 64
