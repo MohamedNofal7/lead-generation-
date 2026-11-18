@@ -1,0 +1,24 @@
+:root {
+    --pit-red: #E30613;
+    --pit-red-dark: #B8050F;
+    --pit-red-light: #FFE5E7;
+    --pit-black: #1A1A1A;
+    --pit-gray-900: #212529;
+    --pit-gray-100: #F8F9FA;
+}
+/* Override Bootstrap primary color with Pioneers red */
+:root {
+    --bs-primary: #E30613;
+    --bs-primary-rgb: 227, 6, 19;
+}
+
+/* ============================================
+   NOTE: The old .navbar / .navbar-brand / .brand-*
+   rules were removed. The navigation is now a
+   vertical rail (.nav-rail) styled entirely in
+   base.html. Keeping navbar rules here caused the
+   white-vs-navy conflict (the !important on
+   .navbar background was overriding base.html).
+   base.html is now the single source of truth
+   for layout and rail styling.
+   ============================================ */

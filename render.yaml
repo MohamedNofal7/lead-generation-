@@ -1,0 +1,46 @@
+# render.yaml — Render free tier deployment
+#
+# SAVE AS: render.yaml  (project root)
+#
+# Free tier notes:
+#   - Service spins down after 15 min idle; next request takes ~1 min to wake.
+#   - 512 MB RAM, 0.1 CPU. Keep worker count at 1.
+#   - Commercial use IS permitted on Render's free tier (unlike Vercel Hobby).
+#
+# Secrets are NOT in this file. sync: false means Render prompts you to enter
+# the value in the dashboard, and it never touches your git repo.
+
+services:
+  - type: web
+    name: pioneers-leadgen
+    runtime: python
+    plan: free
+    region: singapore          # closest to Turso's aws-ap-south-1 and to Dubai
+
+    buildCommand: pip install -r requirements.txt
+
+    # 1 worker, 2 threads: fits 512 MB. --timeout 120 covers slow cold queries.
+    startCommand: gunicorn dashboard.app:app --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
+
+    healthCheckPath: /login    # public route; / would redirect and look unhealthy
+
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+
+      # --- Turso: paste the same values you used locally ---
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+
+      # --- Flask session signing key ---
+      # generateValue makes Render create a strong random value for you.
+      # Changing it later logs everyone out; it does not affect stored data.
+      - key: SECRET_KEY
+        generateValue: true
+
+      # --- Deliberately NOT set here ---
+      # APOLLO_API_KEY and ANTHROPIC_API_KEY are intentionally absent.
+      # The dashboard is read-only, so the deployed server should not hold
+      # credentials capable of spending money. Spend stays in local CLI scripts.

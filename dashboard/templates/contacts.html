@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Contacts — Pioneers IT{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mt-3 mb-3">
+  <div>
+    <h5 class="fw-bold mb-0" style="color:#1a1a2e">Contact Directory</h5>
+    <p class="text-muted mb-0" style="font-size:0.78rem">
+      <strong>{{ total }}</strong> contact{{ 's' if total != 1 else '' }}
+      {% if sector_filter %} in <strong>{{ sector_filter }}</strong>{% endif %}
+      {% if search %} matching <strong>"{{ search }}"</strong>{% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/export/contacts{% if search or sector_filter %}?q={{ search }}&sector={{ sector_filter }}{% endif %}"
+       class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+    </a>
+  </div>
+</div>
+
+<!-- Summary stats -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-4">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon bg-primary bg-opacity-10">
+          <i class="bi bi-people" style="color:#1a1a2e"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ total }}</div>
+          <div class="kpi-label">Total Contacts</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon" style="background:#d1fae5">
+          <i class="bi bi-envelope-check" style="color:#166534"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ contacts_with_email }}</div>
+          <div class="kpi-label">Contacts with Email</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon bg-danger bg-opacity-10">
+          <i class="bi bi-building text-primary"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ companies_covered }}</div>
+          <div class="kpi-label">Companies Covered</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filter-card mb-3">
+  <form method="get" action="/contacts" class="row g-2 align-items-center">
+    <div class="col-12 col-sm-auto flex-grow-1" style="max-width:320px">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white border-end-0">
+          <i class="bi bi-search text-muted"></i>
+        </span>
+        <input type="text" name="q" value="{{ search }}"
+               class="form-control border-start-0 ps-0"
+               placeholder="Search name, title, company…">
+      </div>
+    </div>
+    <div class="col-auto">
+      <select name="sector" class="form-select form-select-sm">
+        <option value="">All Sectors</option>
+        {% for s in sectors %}
+        <option value="{{ s }}" {% if s == sector_filter %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    </div>
+    {% if search or sector_filter %}
+    <div class="col-auto">
+      <a href="/contacts" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-x me-1"></i>Clear
+      </a>
+    </div>
+    {% endif %}
+    <div class="col text-end">
+      <span class="text-muted" style="font-size:0.75rem">
+        Showing {{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}
+      </span>
+    </div>
+  </form>
+</div>
+
+<!-- Table -->
+<div class="data-card">
+  <div class="table-responsive">
+    <table class="table pioneers-table">
+      <thead>
+        <tr>
+          <th>Company Name</th>
+          <th>City</th>
+          <th>Sector</th>
+          <th>Contact Name</th>
+          <th>Title</th>
+          <th>Email</th>
+          <th>LinkedIn</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set senior_titles = ['cfo', 'chief financial officer', 'finance director', 'ceo', 'chief executive', 'managing director'] %}
+        {% for contact, company in rows %}
+        {% set title_lower = (contact.title or '') | lower %}
+        {% set is_senior = senior_titles | select('in', title_lower) | list | length > 0 %}
+        <tr {% if is_senior %}style="background-color:#fefce8"{% endif %}>
+          <td class="fw-600">{{ company.name }}</td>
+          <td class="text-muted">{{ company.city or '—' }}</td>
+          <td>
+            {% if company.sector %}<span class="sector-tag">{{ company.sector }}</span>{% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="contact-avatar" {% if is_senior %}style="background:linear-gradient(135deg,#b45309,#d97706)"{% endif %}>
+                {{ (contact.full_name or '?')[0].upper() }}
+              </div>
+              <span class="fw-500">{{ contact.full_name or '—' }}</span>
+            </div>
+          </td>
+          <td>
+            {% if is_senior %}
+            <span class="fw-600" style="color:#92400e">{{ contact.title or '—' }}</span>
+            {% else %}
+            {{ contact.title or '—' }}
+            {% endif %}
+          </td>
+          <td>
+            {% if contact.email %}
+            <a href="mailto:{{ contact.email }}" class="text-decoration-none" style="font-size:0.8rem">
+              {{ contact.email }}
+            </a>
+            {% if contact.email_verified %}
+            <i class="bi bi-patch-check-fill text-success ms-1" title="Verified" style="font-size:0.7rem"></i>
+            {% endif %}
+            {% else %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if contact.linkedin_url %}
+            <a href="{{ contact.linkedin_url }}" target="_blank" rel="noopener"
+               class="text-decoration-none fw-500" style="font-size:0.78rem;color:#0a66c2">
+              <i class="bi bi-linkedin me-1"></i>View
+            </a>
+            {% else %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">
+          <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <p class="mb-0">No contacts found{% if search or sector_filter %} — try adjusting your filters{% endif %}.</p>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total > per_page %}
+  <div class="d-flex justify-content-between align-items-center px-3 py-2 border-top">
+    <span class="text-muted" style="font-size:0.75rem">Page {{ page }} of {{ ((total-1)//per_page)+1 }}</span>
+    <nav>
+      <ul class="pagination pagination-sm mb-0 gap-1">
+        {% if page > 1 %}
+        <li class="page-item">
+          <a class="page-link rounded" href="?page={{ page-1 }}&sector={{ sector_filter }}&q={{ search }}">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        </li>
+        {% endif %}
+        {% set total_pages = ((total-1)//per_page)+1 %}
+        {% for p in range([1, page-2]|max, [total_pages+1, page+3]|min) %}
+        <li class="page-item {% if p == page %}active{% endif %}">
+          <a class="page-link rounded" href="?page={{ p }}&sector={{ sector_filter }}&q={{ search }}">{{ p }}</a>
+        </li>
+        {% endfor %}
+        {% if page < total_pages %}
+        <li class="page-item">
+          <a class="page-link rounded" href="?page={{ page+1 }}&sector={{ sector_filter }}&q={{ search }}">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

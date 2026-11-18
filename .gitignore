@@ -1,0 +1,68 @@
+# SAVE AS: .gitignore  (note the leading dot, no .txt extension)
+#
+# This must exist BEFORE your first git commit. Once a secret is committed,
+# removing it later does not remove it from git history — the only real fix
+# is rotating the key.
+
+# Secrets — Apollo, Anthropic, Turso credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.json
+
+# Databases — never push lead data to GitHub
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Backups created by patch scripts
+*.bak
+*.py.bak
+
+# Exports that may contain contact PII
+exports/
+*.csv
+*.xlsx
+!templates/*.xlsx
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+venv/
+.venv/
+env/
+ENV/
+
+# Testing / tooling
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Logs
+*.log
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# OS
+Thumbs.db
+desktop.ini

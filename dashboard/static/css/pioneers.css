@@ -1,0 +1,61 @@
+:root {
+    --pit-red: #E30613;
+    --pit-red-dark: #B8050F;
+    --pit-red-light: #FFE5E7;
+    --pit-black: #1A1A1A;
+    --pit-gray-900: #212529;
+    --pit-gray-100: #F8F9FA;
+}
+
+/* Override Bootstrap primary color with Pioneers red */
+:root {
+    --bs-primary: #E30613;
+    --bs-primary-rgb: 227, 6, 19;
+}
+
+/* ============================================
+   Navbar branding
+   ============================================ */
+.navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+.brand-logo {
+    height: 36px;
+    width: auto;
+    display: block;
+}
+.brand-divider {
+    color: #CCCCCC;
+    font-weight: 300;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+.brand-tagline {
+    color: var(--pit-black);
+    font-weight: 500;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+}
+
+/* ============================================
+   Navbar — light theme
+   ============================================ */
+.navbar {
+    background-color: #FFFFFF !important;
+    border-bottom: 1px solid #E5E7EB;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.navbar .nav-link {
+    color: var(--pit-black) !important;
+}
+.navbar .nav-link:hover {
+    color: var(--pit-red) !important;
+}
+.navbar .nav-link.active {
+    color: var(--pit-red) !important;
+    font-weight: 600;
+}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Opportunities — Pioneers IT{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mt-3 mb-3">
+  <div>
+    <h5 class="fw-bold mb-0" style="color:#1a1a2e">Opportunities</h5>
+    <p class="text-muted mb-0" style="font-size:0.78rem">
+      Leads converted from replies — email and LinkedIn
+    </p>
+  </div>
+</div>
+
+<!-- KPI card -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon" style="background:#dcfce7">
+          <i class="bi bi-trophy" style="color:#166534"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ total }}</div>
+          <div class="kpi-label">Opportunities</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="data-card">
+  <div class="table-responsive">
+    <table class="table pioneers-table">
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Contact</th>
+          <th>Sector</th>
+          <th>Score</th>
+          <th>Assigned To</th>
+          <th>Converted On</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="fw-500">{{ row.company_name or '—' }}</td>
+          <td>
+            {% if row.full_name %}
+            <div class="d-flex align-items-center gap-2">
+              <div class="contact-avatar">
+                {{ row.full_name[0].upper() }}
+              </div>
+              <div>
+                <div class="fw-500">{{ row.full_name }}</div>
+                <div class="text-muted" style="font-size:0.75rem">{{ row.title or '' }}</div>
+              </div>
+            </div>
+            {% else %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td class="text-muted" style="font-size:0.78rem">{{ row.sector or row.industry or '—' }}</td>
+          <td class="text-center">
+            {% if row.score is not none %}
+              <span class="fw-600">{{ "%.0f"|format(row.score) }}</span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td class="text-muted" style="font-size:0.78rem">{{ row.assigned_to or '—' }}</td>
+          <td class="text-muted" style="font-size:0.78rem;white-space:nowrap">
+            {{ row.updated_at.strftime('%d %b %Y') if row.updated_at else '—' }}
+          </td>
+          <td style="font-size:0.78rem;color:#6b7280;max-width:260px">
+            {% if row.notes %}
+              <span title="{{ row.notes }}">{{ row.notes[:80] }}{% if row.notes|length > 80 %}…{% endif %}</span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">
+          <div class="empty-state">
+            <i class="bi bi-trophy"></i>
+            <p class="mb-0">No opportunities yet — they'll appear here the moment a lead replies.</p>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total > per_page %}
+  <div class="d-flex justify-content-between align-items-center px-3 py-2 border-top">
+    <span class="text-muted" style="font-size:0.75rem">
+      Showing {{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}
+    </span>
+    <nav>
+      <ul class="pagination pagination-sm mb-0 gap-1">
+        {% if page > 1 %}
+        <li class="page-item">
+          <a class="page-link rounded" href="?page={{ page-1 }}">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        </li>
+        {% endif %}
+        {% set total_pages = ((total-1)//per_page)+1 %}
+        {% for p in range([1, page-2]|max, [total_pages+1, page+3]|min) %}
+        <li class="page-item {% if p == page %}active{% endif %}">
+          <a class="page-link rounded" href="?page={{ p }}">{{ p }}</a>
+        </li>
+        {% endfor %}
+        {% if page < total_pages %}
+        <li class="page-item">
+          <a class="page-link rounded" href="?page={{ page+1 }}">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

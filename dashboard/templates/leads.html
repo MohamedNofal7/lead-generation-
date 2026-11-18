@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Leads — Pioneers IT{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mt-3 mb-3">
+  <div>
+    <h5 class="fw-bold mb-0" style="color:#1a1a2e">All Leads</h5>
+    <p class="text-muted mb-0" style="font-size:0.78rem">
+      <strong>{{ total }}</strong> lead{{ 's' if total != 1 else '' }}
+      {% if status_filter %} &middot; status: <strong>{{ status_filter }}</strong>{% endif %}
+      {% if sector_filter %} &middot; sector: <strong>{{ sector_filter }}</strong>{% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/export/leads{% if status_filter or sector_filter %}?status={{ status_filter }}&sector={{ sector_filter }}{% endif %}"
+       class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+    </a>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filter-card mb-3">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-auto">
+      <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Statuses</option>
+        {% for s in statuses %}
+        <option value="{{ s }}" {% if s == status_filter %}selected{% endif %}>{{ s.title() }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <select name="sector" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Sectors</option>
+        {% for s in sectors %}
+        <option value="{{ s }}" {% if s == sector_filter %}selected{% endif %}>{{ s.title() }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if status_filter or sector_filter %}
+    <div class="col-auto">
+      <a href="/leads" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-x me-1"></i>Clear
+      </a>
+    </div>
+    {% endif %}
+    <div class="col text-end">
+      <span class="text-muted" style="font-size:0.75rem">
+        Showing {{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}
+      </span>
+    </div>
+  </form>
+</div>
+
+<!-- Table -->
+<div class="data-card">
+  <div class="table-responsive">
+    <table class="table pioneers-table">
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Sector</th>
+          <th>Source</th>
+          <th style="min-width:120px">Score</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lead, company in leads %}
+        <tr class="clickable-row" onclick="window.location='/leads/{{ lead.id }}'">
+          <td>
+            <div class="fw-600">{{ company.name }}</div>
+            <div class="text-muted" style="font-size:0.72rem">
+              {{ company.employee_range or '' }}{% if company.country %} &middot; {{ company.country }}{% endif %}
+            </div>
+          </td>
+          <td><span class="sector-tag">{{ lead.sector or '—' }}</span></td>
+          <td class="text-muted">{{ lead.source or '—' }}</td>
+          <td>
+            {% set s = (lead.score or 0)|int %}
+            <div class="score-wrap {% if s>=70 %}text-success{% elif s>=40 %}text-warning{% else %}text-danger{% endif %}">
+              <span class="score-num">{{ s }}</span>
+              <div class="score-track">
+                <div class="score-fill {% if s>=70 %}bg-success{% elif s>=40 %}bg-warning{% else %}bg-danger{% endif %}"
+                     style="width:{{ s }}%"></div>
+              </div>
+            </div>
+          </td>
+          <td><span class="badge-status status-{{ lead.status.value }}">{{ lead.status.value }}</span></td>
+          <td class="text-muted">{{ lead.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            <a href="/leads/{{ lead.id }}" class="btn btn-outline-secondary btn-sm"
+               onclick="event.stopPropagation()" style="font-size:0.72rem;padding:2px 8px">
+              View <i class="bi bi-arrow-right"></i>
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">
+          <div class="empty-state">
+            <i class="bi bi-bullseye"></i>
+            <p class="mb-0">No leads found. Run the pipeline to start collecting leads.</p>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if total > per_page %}
+  <div class="d-flex justify-content-between align-items-center px-3 py-2 border-top">
+    <span class="text-muted" style="font-size:0.75rem">
+      Page {{ page }} of {{ ((total-1)//per_page)+1 }}
+    </span>
+    <nav>
+      <ul class="pagination pagination-sm mb-0 gap-1">
+        {% if page > 1 %}
+        <li class="page-item">
+          <a class="page-link rounded" href="?page={{ page-1 }}&status={{ status_filter }}&sector={{ sector_filter }}">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        </li>
+        {% endif %}
+        {% for p in range([1, page-2]|max, [((total-1)//per_page)+2, page+3]|min) %}
+        <li class="page-item {% if p == page %}active{% endif %}">
+          <a class="page-link rounded" href="?page={{ p }}&status={{ status_filter }}&sector={{ sector_filter }}">{{ p }}</a>
+        </li>
+        {% endfor %}
+        {% if page * per_page < total %}
+        <li class="page-item">
+          <a class="page-link rounded" href="?page={{ page+1 }}&status={{ status_filter }}&sector={{ sector_filter }}">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

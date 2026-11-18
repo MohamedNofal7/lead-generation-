@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+{% block title %}Outreach Log — Pioneers IT{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mt-3 mb-3">
+  <div>
+    <h5 class="fw-bold mb-0" style="color:#1a1a2e">Outreach Log</h5>
+    <p class="text-muted mb-0" style="font-size:0.78rem">
+      Email outreach activity across all sectors
+    </p>
+  </div>
+</div>
+
+<!-- KPI cards -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon bg-primary bg-opacity-10">
+          <i class="bi bi-send" style="color:#1a1a2e"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ kpi.total }}</div>
+          <div class="kpi-label">Total Logged</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon" style="background:#fef9c3">
+          <i class="bi bi-arrow-repeat" style="color:#854d0e"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ kpi.followup_sent }}</div>
+          <div class="kpi-label">Follow-up Sent</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon" style="background:#dbeafe">
+          <i class="bi bi-envelope" style="color:#1e40af"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ kpi.contacted }}</div>
+          <div class="kpi-label">Contacted</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon" style="background:#dcfce7">
+          <i class="bi bi-reply" style="color:#166534"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ kpi.replied }}</div>
+          <div class="kpi-label">Replied</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Needs action -->
+<div class="data-card mb-3" style="border-left: 4px solid #b45309;">
+  <div class="data-card-header">
+    <span class="data-card-title" style="color:#b45309">
+      <i class="bi bi-exclamation-triangle me-1"></i>Needs Action
+    </span>
+    {% if needs_action %}
+    <span class="badge rounded-pill" style="background:#fef9c3;color:#854d0e;font-size:0.72rem">
+      {{ needs_action | length }} overdue
+    </span>
+    {% endif %}
+  </div>
+  {% if needs_action %}
+  <div class="table-responsive">
+    <table class="table pioneers-table mb-0">
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Contact</th>
+          <th>Title</th>
+          <th>Follow-up Due</th>
+          <th>Days Overdue</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in needs_action %}
+        <tr>
+          <td class="fw-500">{{ r.company_name or '—' }}</td>
+          <td>{{ r.full_name or '—' }}</td>
+          <td class="text-muted" style="font-size:0.78rem">{{ r.title or '—' }}</td>
+          <td style="font-size:0.78rem;color:#b45309;white-space:nowrap">{{ r.followup_due }}</td>
+          <td>
+            <span class="badge-status" style="background:#fee2e2;color:#991b1b">
+              {{ r.days_overdue }} day{{ 's' if r.days_overdue != 1 else '' }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="px-4 py-3 text-muted" style="font-size:0.82rem">
+    <i class="bi bi-check-circle text-success me-1"></i>Nothing due today.
+  </div>
+  {% endif %}
+</div>
+
+<!-- Status filter pills -->
+{% set filters = [
+  ('all',            'All',            kpi.total),
+  ('uncontacted',    'Uncontacted',    kpi.uncontacted),
+  ('contacted',      'Contacted',      status_counts.get('contacted', 0)),
+  ('followup_sent',  'Follow-up Sent', status_counts.get('followup_sent', 0)),
+  ('replied',        'Replied',        status_counts.get('replied', 0)),
+  ('skip',           'Skip',           status_counts.get('skip', 0)),
+  ('disqualified',   'Disqualified',   status_counts.get('disqualified', 0)),
+] %}
+<div class="mb-3 d-flex flex-wrap gap-2">
+  {% for value, label, count in filters %}
+  <a href="?status={{ value }}"
+     class="btn btn-sm {% if status_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+    {{ label }}
+    <span class="badge rounded-pill bg-light text-dark ms-1">{{ count }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Table -->
+<div class="data-card">
+  <div class="table-responsive">
+    <table class="table pioneers-table">
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Contact</th>
+          <th>Channel</th>
+          <th>Angle</th>
+          <th>Status</th>
+          <th>Touches</th>
+          <th>Contacted On</th>
+          <th>Follow-up Due</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        {# ── data row ── #}
+        <tr>
+          <td class="fw-500">{{ row.company_name or '—' }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="contact-avatar">
+                {{ (row.full_name or '?')[0].upper() }}
+              </div>
+              <div>
+                <div class="fw-500">{{ row.full_name or '—' }}</div>
+                <div class="text-muted" style="font-size:0.75rem">{{ row.title or '' }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="text-muted">{{ row.channel or '—' }}</td>
+          <td style="font-size:0.78rem">{{ row.angle or '—' }}</td>
+          <td>
+            {% set s = row.status %}
+            {% if s == 'contacted' %}
+              <span class="badge-status status-contacted">Contacted</span>
+            {% elif s == 'followup_sent' %}
+              <span class="badge-status" style="background:#fef9c3;color:#854d0e">Follow-up Sent</span>
+            {% elif s == 'replied' %}
+              <span class="badge-status status-qualified">Replied</span>
+            {% elif s == 'meeting' %}
+              <span class="badge-status status-qualified">Meeting</span>
+            {% elif s == 'qualified' %}
+              <span class="badge-status status-qualified">Qualified</span>
+            {% elif s == 'skip' %}
+              <span class="badge-status" style="background:#f3f4f6;color:#6b7280">Skip</span>
+            {% elif s == 'disqualified' %}
+              <span class="badge-status status-disqualified">Disqualified</span>
+            {% elif s is none %}
+              <span class="badge-status" style="background:#fee2e2;color:#991b1b">Uncontacted</span>
+            {% else %}
+              <span class="badge-status" style="background:#f3f4f6;color:#374151">{{ s }}</span>
+            {% endif %}
+          </td>
+          <td class="text-center">
+            <span class="fw-600">{{ row.touches if row.id else '—' }}</span>
+          </td>
+          <td class="text-muted" style="font-size:0.78rem;white-space:nowrap">
+            {{ row.contacted_on or '—' }}
+          </td>
+          <td style="font-size:0.78rem;white-space:nowrap">
+            {% if row.followup_due %}
+              <span class="fw-500" style="color:#b45309">{{ row.followup_due }}</span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td style="font-size:0.78rem;color:#6b7280;max-width:200px">
+            {% set note = row.reply_notes or row.notes %}
+            {% if note %}
+              <span title="{{ note }}">{{ note[:60] }}{% if note|length > 60 %}…{% endif %}</span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+        </tr>
+        {# ── inline controls row ── #}
+        <tr style="background:#f8fafc">
+          <td colspan="9" class="py-2 px-3" style="border-top:none">
+            <div class="d-flex flex-wrap gap-3 align-items-center">
+
+              {% if row.id %}
+              {# — Status — #}
+              <form action="/outreach/update" method="post" class="d-flex align-items-center gap-1">
+                <input type="hidden" name="row_id" value="{{ row.id }}">
+                <input type="hidden" name="next" value="?status={{ status_filter }}&page={{ page }}">
+                <select name="status" class="form-select form-select-sm" style="width:auto;font-size:0.78rem">
+                  {% for opt in ['contacted','followup_sent','replied','meeting','qualified','skip','disqualified'] %}
+                  <option value="{{ opt }}" {% if row.status == opt %}selected{% endif %}>
+                    {{ opt.replace('_',' ').title() }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline-primary btn-sm">Save</button>
+              </form>
+
+              {# — Follow-up due — #}
+              <form action="/outreach/update" method="post" class="d-flex align-items-center gap-1">
+                <input type="hidden" name="row_id" value="{{ row.id }}">
+                <input type="hidden" name="next" value="?status={{ status_filter }}&page={{ page }}">
+                <input type="date" name="followup_due"
+                       value="{{ row.followup_due or '' }}"
+                       class="form-control form-control-sm" style="width:auto;font-size:0.78rem">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Set Follow-up</button>
+              </form>
+
+              {# — Mark replied — #}
+              {% if row.replied != 1 %}
+              <form action="/outreach/update" method="post" class="d-flex align-items-center gap-1">
+                <input type="hidden" name="row_id" value="{{ row.id }}">
+                <input type="hidden" name="replied" value="1">
+                <input type="hidden" name="next" value="?status={{ status_filter }}&page={{ page }}">
+                <input type="text" name="reply_notes"
+                       placeholder="Reply notes…"
+                       value="{{ row.reply_notes or '' }}"
+                       class="form-control form-control-sm" style="width:180px;font-size:0.78rem">
+                <button type="submit" class="btn btn-success btn-sm">Mark Replied</button>
+              </form>
+              {% else %}
+              <span class="text-muted" style="font-size:0.75rem">
+                <i class="bi bi-check-circle text-success me-1"></i>Replied
+                {% if row.reply_notes %} — {{ row.reply_notes }}{% endif %}
+              </span>
+              {% endif %}
+
+              {% else %}
+              {# — No outreach_log row yet: log the first touch — #}
+              <form action="/outreach/log" method="post" class="d-flex align-items-center gap-1">
+                <input type="hidden" name="contact_id" value="{{ row.contact_id }}">
+                <input type="hidden" name="next" value="?status={{ status_filter }}&page={{ page }}">
+                <button type="submit" class="btn btn-primary btn-sm">
+                  <i class="bi bi-envelope me-1"></i>Mark Contacted
+                </button>
+              </form>
+              {% endif %}
+
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9">
+          <div class="empty-state">
+            <i class="bi bi-send"></i>
+            <p class="mb-0">
+              {% if status_filter == 'uncontacted' %}
+                Every contact has been reached at least once.
+              {% else %}
+                No outreach logged{% if status_filter != 'all' %} with this status{% endif %}.
+              {% endif %}
+            </p>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total > per_page %}
+  <div class="d-flex justify-content-between align-items-center px-3 py-2 border-top">
+    <span class="text-muted" style="font-size:0.75rem">
+      Showing {{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}
+    </span>
+    <nav>
+      <ul class="pagination pagination-sm mb-0 gap-1">
+        {% if page > 1 %}
+        <li class="page-item">
+          <a class="page-link rounded" href="?page={{ page-1 }}&status={{ status_filter }}">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        </li>
+        {% endif %}
+        {% set total_pages = ((total-1)//per_page)+1 %}
+        {% for p in range([1, page-2]|max, [total_pages+1, page+3]|min) %}
+        <li class="page-item {% if p == page %}active{% endif %}">
+          <a class="page-link rounded" href="?page={{ p }}&status={{ status_filter }}">{{ p }}</a>
+        </li>
+        {% endfor %}
+        {% if page < total_pages %}
+        <li class="page-item">
+          <a class="page-link rounded" href="?page={{ page+1 }}&status={{ status_filter }}">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% set disable_refresh = true %}
+{% block title %}{{ company.name if company else 'Lead' }} — Pioneers IT{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mt-3 mb-2">
+  <ol class="breadcrumb mb-0" style="font-size:0.78rem">
+    <li class="breadcrumb-item"><a href="/leads">Leads</a></li>
+    <li class="breadcrumb-item active">{{ company.name if company else 'Detail' }}</li>
+  </ol>
+</nav>
+
+<!-- Page header -->
+<div class="d-flex align-items-start justify-content-between mb-3">
+  <div>
+    <h5 class="fw-bold mb-1" style="color:#1a1a2e">{{ company.name if company else 'Unknown Company' }}</h5>
+    <p class="text-muted mb-0" style="font-size:0.82rem">
+      {{ company.industry or '' }}
+      {% if company and company.employee_range %} &middot; {{ company.employee_range }} employees{% endif %}
+      {% if company and company.country %} &middot; {{ company.country }}{% endif %}
+    </p>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    {% set s = (lead.score or 0)|int %}
+    <div class="text-center px-3 py-2 data-card">
+      <div class="fw-800 {% if s>=70 %}text-success{% elif s>=40 %}text-warning{% else %}text-danger{% endif %}"
+           style="font-size:1.75rem;line-height:1;font-weight:800">{{ s }}</div>
+      <div class="text-muted" style="font-size:0.65rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-top:2px">SCORE</div>
+    </div>
+    <span class="badge-status status-{{ lead.status.value }}" style="font-size:0.82rem;padding:5px 12px">
+      {{ lead.status.value }}
+    </span>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Left column -->
+  <div class="col-12 col-lg-8">
+
+    <!-- Lead Details -->
+    <div class="data-card mb-3">
+      <div class="data-card-header">
+        <span class="data-card-title"><i class="bi bi-info-circle me-1 text-primary"></i>Lead Details</span>
+      </div>
+      <div class="p-3">
+        <div class="info-row">
+          <span class="info-label">Source</span>
+          <span class="info-value">
+            {{ lead.source or '—' }}
+            {% if lead.source_url %}
+            &middot; <a href="{{ lead.source_url }}" target="_blank" style="font-size:0.78rem">View posting <i class="bi bi-box-arrow-up-right"></i></a>
+            {% endif %}
+          </span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Sector</span>
+          <span class="info-value"><span class="sector-tag">{{ lead.sector or '—' }}</span></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Found</span>
+          <span class="info-value">{{ lead.created_at.strftime('%d %b %Y, %H:%M') }} UTC</span>
+        </div>
+
+        <div class="d-flex gap-2 align-items-center mt-3 pt-3 border-top">
+          <form action="/leads/{{ lead.id }}/update_status" method="post" class="d-flex gap-2 align-items-center">
+            <label class="text-muted mb-0" style="font-size:0.78rem;white-space:nowrap">Update status:</label>
+            <select name="status" class="form-select form-select-sm" style="width:auto">
+              {% for sv in ['new','enriched','qualified','disqualified','contacted','converted'] %}
+              <option value="{{ sv }}" {% if sv == lead.status.value %}selected{% endif %}>{{ sv.title() }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Research Brief -->
+    <div class="data-card mb-3">
+      <div class="data-card-header">
+        <span class="data-card-title"><i class="bi bi-robot me-1 text-primary"></i>AI Research Brief</span>
+        {% if not lead.ai_summary %}
+        <button id="brief-btn" class="btn btn-outline-secondary btn-sm"
+                onclick="generateBrief({{ lead.id }}, this)" style="font-size:0.72rem">
+          Generate Brief
+        </button>
+        {% endif %}
+      </div>
+      <div class="p-3">
+        {% if lead.ai_summary %}
+        <div class="ai-output">{{ lead.ai_summary }}</div>
+        {% else %}
+        <p class="text-muted mb-2" style="font-size:0.82rem">No brief generated yet. Click <strong>Generate Brief</strong> to create an AI-powered research summary.</p>
+        <div id="brief-output" class="ai-output" style="display:none"></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Buying Signals -->
+    {% if signals %}
+    <div class="data-card mb-3">
+      <div class="data-card-header">
+        <span class="data-card-title"><i class="bi bi-broadcast me-1 text-primary"></i>Buying Signals</span>
+        <span class="badge-status status-qualified">{{ signals|length }} detected</span>
+      </div>
+      <div class="p-3 d-flex flex-column gap-2">
+        {% for sig in signals %}
+        <div class="signal-card">
+          <div class="fw-600" style="font-size:0.85rem">{{ sig.title }}</div>
+          <div class="text-muted mt-1" style="font-size:0.78rem">{{ sig.description }}</div>
+          <div class="d-flex gap-2 align-items-center mt-2">
+            <span class="sector-tag">{{ sig.signal_type.value }}</span>
+            <span class="text-muted" style="font-size:0.72rem">
+              Relevance: {{ "%.0f"|format((sig.relevance_score or 0)*100) }}%
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Outreach Email -->
+    <div class="data-card">
+      <div class="data-card-header">
+        <span class="data-card-title"><i class="bi bi-envelope me-1 text-primary"></i>Outreach Email</span>
+        <button id="email-btn" class="btn btn-primary btn-sm"
+                onclick="generateEmail({{ lead.id }}, this)" style="font-size:0.72rem">
+          <i class="bi bi-magic me-1"></i>Generate Draft
+        </button>
+      </div>
+      <div class="p-3">
+        <p class="text-muted mb-2" style="font-size:0.82rem" id="email-placeholder">
+          Click <strong>Generate Draft</strong> to create a personalised outreach email using AI.
+        </p>
+        <div id="email-output" class="ai-output" style="display:none"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right column -->
+  <div class="col-12 col-lg-4">
+
+    <!-- Company Info -->
+    {% if company %}
+    <div class="data-card mb-3">
+      <div class="data-card-header">
+        <span class="data-card-title"><i class="bi bi-building me-1 text-primary"></i>Company Info</span>
+      </div>
+      <div class="p-3">
+        <div class="info-row">
+          <span class="info-label">Website</span>
+          <span class="info-value">
+            {% if company.website %}
+            <a href="{{ company.website }}" target="_blank" style="font-size:0.78rem;word-break:break-all">{{ company.website }}</a>
+            {% else %}—{% endif %}
+          </span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">LinkedIn</span>
+          <span class="info-value">
+            {% if company.linkedin_url %}
+            <a href="{{ company.linkedin_url }}" target="_blank" style="color:#0a66c2;font-size:0.78rem">
+              <i class="bi bi-linkedin me-1"></i>View profile
+            </a>
+            {% else %}—{% endif %}
+          </span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Employees</span>
+          <span class="info-value">{{ company.employee_count or '—' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Funding</span>
+          <span class="info-value">{{ company.funding_stage or '—' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Founded</span>
+          <span class="info-value">{{ company.founded_year or '—' }}</span>
+        </div>
+
+        {% if company.technologies %}
+        <div class="mt-3 pt-2 border-top">
+          <div class="section-label">Technologies</div>
+          {% for t in (company.technologies or [])[:15] %}
+          <span class="sector-tag me-1 mb-1 d-inline-block">{{ t }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if company.description %}
+        <p class="mt-3 pt-2 border-top text-muted mb-0" style="font-size:0.78rem;line-height:1.6">
+          {{ company.description[:300] }}{% if company.description|length > 300 %}&hellip;{% endif %}
+        </p>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Contacts -->
+    {% if all_contacts %}
+    <div class="data-card">
+      <div class="data-card-header">
+        <span class="data-card-title"><i class="bi bi-people me-1 text-primary"></i>Key Contacts</span>
+        <span class="badge-status status-enriched">{{ all_contacts|length }}</span>
+      </div>
+      <div class="p-3">
+        {% for c in all_contacts %}
+        <div class="d-flex align-items-center gap-2 py-2 {% if not loop.last %}border-bottom{% endif %}">
+          <div class="contact-avatar">{{ (c.full_name or '?')[0].upper() }}</div>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-600" style="font-size:0.82rem">{{ c.full_name }}</div>
+            <div class="text-muted" style="font-size:0.72rem">{{ c.title or '—' }}</div>
+            {% if c.email %}
+            <a href="mailto:{{ c.email }}" class="text-decoration-none" style="font-size:0.72rem">
+              {{ c.email }}
+              {% if c.email_verified %}<i class="bi bi-patch-check-fill text-success ms-1"></i>{% endif %}
+            </a>
+            {% endif %}
+          </div>
+          {% if c.linkedin_url %}
+          <a href="{{ c.linkedin_url }}" target="_blank" style="color:#0a66c2;font-size:0.85rem" title="LinkedIn">
+            <i class="bi bi-linkedin"></i>
+          </a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function generateBrief(id, btn) {
+  const orig = btn.innerHTML;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating…';
+  btn.disabled = true;
+  try {
+    const data = await (await fetch(`/api/leads/${id}/brief`)).json();
+    const out = document.getElementById('brief-output');
+    out.textContent = data.brief;
+    out.style.display = 'block';
+    btn.innerHTML = '<i class="bi bi-check me-1"></i>Done';
+  } catch {
+    btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>Error';
+    btn.disabled = false;
+  }
+}
+
+async function generateEmail(id, btn) {
+  const orig = btn.innerHTML;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating…';
+  btn.disabled = true;
+  try {
+    const data = await (await fetch(`/api/leads/${id}/email`)).json();
+    const out = document.getElementById('email-output');
+    out.textContent = data.email;
+    out.style.display = 'block';
+    document.getElementById('email-placeholder').style.display = 'none';
+    btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Regenerate';
+    btn.disabled = false;
+  } catch {
+    btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>Error';
+    btn.disabled = false;
+  }
+}
+</script>
+{% endblock %}

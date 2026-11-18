@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Pipeline — Pioneers IT{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mt-3 mb-3">
+  <div>
+    <h5 class="fw-bold mb-0" style="color:#1a1a2e">Pipeline Runs</h5>
+    <p class="text-muted mb-0" style="font-size:0.78rem">
+      Scrape and enrichment run history
+    </p>
+  </div>
+</div>
+
+<!-- KPI cards -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon bg-primary bg-opacity-10">
+          <i class="bi bi-collection" style="color:#1a1a2e"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ total_runs or 0 }}</div>
+          <div class="kpi-label">Total Runs</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon" style="background:#dbeafe">
+          <i class="bi bi-search" style="color:#1e40af"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ total_leads_found or 0 }}</div>
+          <div class="kpi-label">Leads Found</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon" style="background:#fef9c3">
+          <i class="bi bi-gear" style="color:#854d0e"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ total_enriched_runs or 0 }}</div>
+          <div class="kpi-label">Enriched</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body d-flex gap-3 align-items-start p-3">
+        <div class="kpi-icon" style="background:#dcfce7">
+          <i class="bi bi-check-circle" style="color:#166534"></i>
+        </div>
+        <div>
+          <div class="kpi-value">{{ total_qualified_runs or 0 }}</div>
+          <div class="kpi-label">Qualified</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if last_run %}
+<div class="data-card mb-3" style="border-left: 4px solid #1a1a2e;">
+  <div class="data-card-header">
+    <span class="data-card-title" style="color:#1a1a2e">
+      <i class="bi bi-clock-history me-1"></i>Last Run
+    </span>
+  </div>
+  <div class="px-4 py-3" style="font-size:0.82rem">
+    <strong>{{ last_run.source or '—' }}</strong>
+    {% if last_run.sector %} &middot; {{ last_run.sector }}{% endif %}
+    {% if last_run.started_at %} &middot; {{ last_run.started_at.strftime('%d %b %Y, %H:%M') }} UTC{% endif %}
+    &middot;
+    {% if last_run.status == 'completed' %}
+      <span class="badge-status" style="background:#dcfce7;color:#166534">Completed</span>
+    {% elif last_run.status == 'running' %}
+      <span class="badge-status" style="background:#fef9c3;color:#854d0e">Running</span>
+    {% elif last_run.status == 'failed' %}
+      <span class="badge-status" style="background:#fee2e2;color:#991b1b">Failed</span>
+    {% else %}
+      <span class="badge-status" style="background:#f3f4f6;color:#374151">{{ last_run.status }}</span>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Table -->
+<div class="data-card">
+  <div class="table-responsive">
+    <table class="table pioneers-table">
+      <thead>
+        <tr>
+          <th>Run ID</th>
+          <th>Source</th>
+          <th>Sector</th>
+          <th>Status</th>
+          <th>Found</th>
+          <th>Enriched</th>
+          <th>Qualified</th>
+          <th>Errors</th>
+          <th>Started</th>
+          <th>Completed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for run in runs %}
+        <tr>
+          <td class="text-muted" style="font-size:0.78rem">{{ run.run_id or run.id }}</td>
+          <td class="fw-500">{{ run.source or '—' }}</td>
+          <td>{{ run.sector or '—' }}</td>
+          <td>
+            {% if run.status == 'completed' %}
+              <span class="badge-status" style="background:#dcfce7;color:#166534">Completed</span>
+            {% elif run.status == 'running' %}
+              <span class="badge-status" style="background:#fef9c3;color:#854d0e">Running</span>
+            {% elif run.status == 'failed' %}
+              <span class="badge-status" style="background:#fee2e2;color:#991b1b">Failed</span>
+            {% else %}
+              <span class="badge-status" style="background:#f3f4f6;color:#374151">{{ run.status }}</span>
+            {% endif %}
+          </td>
+          <td class="text-center">{{ run.leads_found or 0 }}</td>
+          <td class="text-center">{{ run.leads_enriched or 0 }}</td>
+          <td class="text-center">{{ run.leads_qualified or 0 }}</td>
+          <td class="text-center">
+            {% if run.errors %}
+              <span class="text-danger fw-600">{{ run.errors }}</span>
+            {% else %}
+              0
+            {% endif %}
+          </td>
+          <td class="text-muted" style="font-size:0.75rem;white-space:nowrap">
+            {{ run.started_at.strftime('%d %b %Y, %H:%M') if run.started_at else '—' }}
+          </td>
+          <td class="text-muted" style="font-size:0.75rem;white-space:nowrap">
+            {{ run.completed_at.strftime('%d %b %Y, %H:%M') if run.completed_at else '—' }}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10">
+          <div class="empty-state">
+            <i class="bi bi-collection"></i>
+            <p class="mb-0">No pipeline runs yet.</p>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
