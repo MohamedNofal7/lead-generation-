@@ -1,136 +1,66 @@
-# Pioneers IT — Lead Generation Pipeline
+# Pioneers IT Lead Generation Platform
 
-AI-powered B2B lead generation system that scrapes job boards, enriches company data via Apollo.io, detects buying signals, and surfaces qualified leads for Pioneers IT's sales team.
+This repository contains a working prototype for discovering UAE target companies, enriching company and contact records, detecting buying signals, scoring leads, drafting sales personalisation, and supporting a human-operated outreach workflow.
 
-## Architecture
+> **Handover note:** This is a prototype, not an enterprise-ready platform. The detailed current-state architecture, data flow, file map, reusable capabilities, gaps, and phased rebuild recommendation are in [docs/SYSTEM_DESIGN_HANDOVER.md](docs/SYSTEM_DESIGN_HANDOVER.md). The business handover and operating context are in [HANDOVER.md](HANDOVER.md).
 
-```
-main.py                    # CLI entry point
-├── agents/
-│   ├── scraper_agent.py   # Claude-orchestrated multi-source scraping
-│   ├── enrichment_agent.py # Apollo enrichment + signal detection + scoring
-│   └── research_agent.py  # Deep-dive briefs + outreach email generation
-├── scrapers/
-│   ├── indeed_scraper.py
-│   ├── linkedin_scraper.py
-│   └── glassdoor_scraper.py
-├── enrichment/
-│   ├── apollo_client.py   # Apollo.io REST API wrapper
-│   └── signal_detector.py # Buying signal detection & ICP scoring
-├── database/
-│   ├── models.py          # SQLAlchemy models
-│   └── db.py              # Engine + session management
-├── scheduler/
-│   └── pipeline_scheduler.py  # APScheduler cron jobs
-├── dashboard/
-│   ├── app.py             # Flask dashboard
-│   └── templates/         # Jinja2 HTML templates
-├── reports/
-│   └── weekly_report.py   # HTML report + email delivery
-└── config/
-    ├── settings.py        # Pydantic settings
-    └── sectors.py         # ICP criteria & target sectors
+## Current pipeline
+
+```text
+UAE directories and trade-show sources
+    -> ScraperAgent -> company records
+    -> EnrichmentAgent -> Apollo company/contact data, signal scoring, lead records
+    -> ResearchAgent -> AI-generated contact personalisation
+    -> Flask dashboard, exports, and sales review
+
+Google News signal scan -> prospect signals (a separate CLI workflow)
+LinkedInAgent -> draft/queue -> Excel send list -> human sends and records outcomes
 ```
 
-## Quick Start
+The scheduled full pipeline runs scrape, enrich, and research. Signal scans and LinkedIn operations are separate commands. Email campaigns and replies currently live outside this application.
 
-```bash
-# 1. Install dependencies
+## Main folders
+
+| Path | Purpose |
+|---|---|
+| `agents/` | Pipeline orchestration, signal scanning, research, and LinkedIn workflow |
+| `scrapers/` | External company/source connectors and common scraper types |
+| `enrichment/` | Apollo integration, credit controls, and buying-signal scoring |
+| `database/` | SQLAlchemy models, database engine/session setup, and dashboard users |
+| `dashboard/` | Flask routes, authentication, templates, CSS, and static assets |
+| `config/` | Runtime settings, sector/ICP definitions, and signal playbooks |
+| `scheduler/`, `reports/` | Scheduled jobs and weekly reporting |
+| `docs/`, `migrations/` | Schema reference, build specs, and SQL migrations |
+| `tests/` | Pytest tests for models, scrapers, dashboard, Apollo client, and signals |
+
+## Run locally
+
+```powershell
 pip install -r requirements.txt
-
-# 2. Configure environment
-cp .env.example .env
-# Edit .env with your ANTHROPIC_API_KEY and APOLLO_API_KEY
-
-# 3. Initialize database
+Copy-Item .env.example .env
+# Add approved credentials to .env
 python main.py init
-
-# 4. Run full pipeline
-python main.py run
-
-# 5. Launch dashboard
 python main.py dashboard
-# Open http://localhost:5000
 ```
 
-## CLI Commands
+Open `http://localhost:5000`. Create a dashboard user with `python create_user.py`.
 
-| Command | Description |
-|---------|-------------|
-| `python main.py init` | Initialize database |
-| `python main.py run` | Full pipeline: scrape → enrich → research |
-| `python main.py scrape` | Scraping phase only |
-| `python main.py enrich` | Enrichment phase only |
-| `python main.py research` | Brief generation only |
-| `python main.py dashboard` | Start web dashboard |
-| `python main.py schedule` | Start background scheduler |
-| `python main.py report` | Generate weekly HTML report |
-| `python main.py status` | Show lead pipeline stats |
+Useful commands:
 
-## Pipeline Flow
+| Command | Purpose |
+|---|---|
+| `python main.py run` | Run scrape, enrich, and research in sequence |
+| `python main.py scrape` | Run company discovery |
+| `python main.py enrich` | Enrich and qualify leads; may consume Apollo credits |
+| `python main.py research` | Generate contact personalisation |
+| `python main.py signals --sector <sector>` | Run the separate Google News signal scan |
+| `python main.py linkedin daily-status` | View LinkedIn outreach queue and activity |
+| `python main.py schedule` | Start recurring pipeline and weekly report jobs |
+| `python main.py status` | Show lead counts and average score |
 
-```
-Job Boards (Indeed, LinkedIn, Glassdoor)
-    ↓ ScraperAgent (Claude-planned)
-Raw Leads (company name, job title, tech stack)
-    ↓ EnrichmentAgent
-Apollo.io enrichment (employees, funding, contacts, technologies)
-    ↓ SignalDetector
-Buying signals (hiring spree, funding, cloud adoption, growth stage)
-    ↓ Claude qualification
-ICP Score (0-100) → Qualified / Disqualified
-    ↓ ResearchAgent
-AI Sales Brief + Personalized Outreach Email
-    ↓ Dashboard / Weekly Report
-Sales Team
-```
+## Important handling notes
 
-## Target Sectors
-
-- **Fintech** — digital banking, payment solutions, insurtech
-- **HealthTech** — digital health, telemedicine, EHR platforms
-- **SaaS** — B2B software, Series A/B companies
-- **E-commerce** — online retail, DTC brands
-- **Logistics** — supply chain, last-mile delivery
-- **EdTech** — e-learning, LMS platforms
-- **Cybersecurity** — cloud security, compliance-driven companies
-
-## ICP Criteria
-
-- 50–5,000 employees
-- Modern cloud tech stack (AWS, Azure, GCP, Kubernetes)
-- Growth-stage funding (Series A–C)
-- Active tech hiring
-- US, UK, Canada, Australia, UAE
-
-## Environment Variables
-
-See `.env.example` for all required and optional settings.
-
-Key variables:
-- `ANTHROPIC_API_KEY` — required for all AI features
-- `APOLLO_API_KEY` — required for enrichment
-- `DATABASE_URL` — defaults to SQLite at `data/leadgen.db`
-- `SCRAPE_INTERVAL_HOURS` — pipeline cadence (default: 24)
-
-## Running Tests
-
-```bash
-pip install pytest
-pytest tests/ -v
-```
-
-## Dashboard Features
-
-- Live lead counts by status and sector
-- Searchable lead table with filters
-- Lead detail page with company info, contacts, signals
-- One-click AI brief and outreach email generation
-- Trigger pipeline runs from UI
-- Status update workflow
-
-## Weekly Report
-
-Auto-generated every Monday at 07:00 UTC (when scheduler is running).
-HTML report includes: pipeline stats, top qualified leads, sector breakdown.
-Delivered by email if SMTP is configured.
+- Never commit `.env`, API credentials, the SQLite databases, or prospect/contact exports.
+- Enrichment can spend paid provider credits. Confirm the account, credit budget, and intended batch before running it.
+- LinkedIn activity is designed for human sending; do not add unapproved browser automation.
+- The current deployment and data-sync arrangement are not a recommended enterprise target. See the system-design handover before extending or rebuilding the platform.

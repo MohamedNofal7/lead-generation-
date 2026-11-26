@@ -1,11 +1,13 @@
 # Claude Sales Platform: Handover for the AI Engineering Team
 
-Prepared by Lubab Musthafa, Pioneers IT, 18 November 2026.
+Prepared for the Pioneers IT AI engineering team, 18 November 2026.
 Follows the analysis session of 17 November 2026.
 
 ## What this is
 
 A working prototype of an AI sales platform for Pioneers IT. It finds UAE target companies, enriches decision makers through Apollo, uses Claude to research accounts and draft personalised outreach, and tracks LinkedIn and email outreach in a Flask dashboard. It was built and run by one operator to prove the concept.
+
+For the full system architecture, data flow, file map, reusable parts, enterprise gaps, and phased rebuild recommendation, see [docs/SYSTEM_DESIGN_HANDOVER.md](docs/SYSTEM_DESIGN_HANDOVER.md). That document explicitly separates the current prototype from the proposed enterprise design.
 
 ## What is in this package
 
@@ -55,21 +57,11 @@ Other commands: `python main.py run | scrape | enrich | research | signals | sta
 
 Dashboard pages: Overview, Leads, Lead detail, Contacts, Pipeline, LinkedIn, Opportunities, Signals, Outreach, plus CSV exports and a small JSON API.
 
-## Database tables (local snapshot)
+## Database tables (historical snapshot)
 
-| Table | Rows |
-|---|---|
-| companies | 437 |
-| contacts | 327 |
-| leads | 470 (NEW 331, QUALIFIED 118, ENRICHED 20, CONVERTED 1) |
-| linkedin_outreach | 77 (queued 60, sent 17) |
-| outreach_log | 30 |
-| prospect_signals | 28 |
-| apollo_credit_log | 165 |
-| scrape_runs | 10 |
-| users | 1 |
+The local and cloud databases contain different historical snapshots. Exact row counts are omitted from this shared handover; verify the approved live environment before presenting metrics.
 
-The Turso copy is ahead of this local file (476 companies, 460 contacts, 673 leads as of the August export).
+The schema includes `companies`, `contacts`, `leads`, `linkedin_outreach`, `outreach_log`, `prospect_signals`, `apollo_credit_log`, `scrape_runs`, and `users`.
 
 ## Proven rules worth keeping
 
@@ -87,7 +79,7 @@ The Turso copy is ahead of this local file (476 companies, 460 contacts, 673 lea
 3. Single operator design: no lead ownership, territories or roles for a sales team.
 4. No integration with Dynamics 365 CRM, where reps manage leads, opportunities and proposal approvals.
 5. Some one off scripts in the root folder reference specific record IDs from past runs and are kept for reference only.
-6. The original `README.md` describes an earlier job board design and is partly out of date; this file is the current reference.
+6. Some legacy scraper modules, one-off scripts, and sector definitions describe earlier or experimental workflows; confirm whether each is active before reusing it. The README and system-design handover describe the current intended project state.
 
 ## Requirements from the 17 November session
 
@@ -106,4 +98,4 @@ Also requested: the team's recommendation on which agents to build and the data 
 3. Hosting and data location for prospect data
 4. Phase 1 scope, timeline and owners
 
-Contact: Lubab Musthafa, Sales Account Manager, Pioneers IT
+Project contact: confirm through the approved internal directory before distribution.
